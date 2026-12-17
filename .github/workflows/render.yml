@@ -11,8 +11,18 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Install Blender
-        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Install Blender and Graphics Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            blender \
+            libegl1 \
+            libgl1 \
+            libxkbcommon0 \
+            libxi6 \
+            libxrender1 \
+            libxxf86vm1 \
+            libxfixes3
 
       - name: Run Blender Script
         run: blender --background --python blender/blocky_short.py
