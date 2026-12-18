@@ -197,7 +197,13 @@ def iter_action_fcurves(adt, action):
             for strip in getattr(layer, "strips", ()):
                 bags = getattr(strip, "channelbags", None)
                 if bags:
-                    bag = bags.get(slot) if hasattr(bags, "get") else None
+                    bag = None
+                    slot_id = getattr(slot, "identifier", None)
+                    for b in bags:
+                        b_slot = getattr(b, "slot", None)
+                        if b_slot == slot or (slot_id and getattr(b_slot, "identifier", None) == slot_id):
+                            bag = b
+                            break
                     if bag is None:
                         for b in bags:
                             if getattr(b, "slot", None) == slot:
