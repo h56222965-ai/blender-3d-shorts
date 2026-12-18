@@ -184,11 +184,45 @@ for frame, c_pos, t_pos, lens_val in beats:
     cam_data.lens = lens_val
     cam_data.keyframe_insert(data_path="lens", frame=frame)
 
-for act in (cam_obj.animation_data.action, target.animation_data.action, cam_data.animation_data.action, train.animation_data.action):
-    if act:
-        for fc in act.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation = "BEZIER"
+def iter_action_fcurves(adt, action):
+    if not action:
+        return
+    # Blender 5.0+ slotted Actions
+    slots = getattr(action, "slots", None)
+    channelbags = getattr(action, "channelbags", None)
+    layers = getattr(action, "layers", None)
+    if slots and layers:
+        slot = getattr(adt, "action_slot", None) or slots[0]
+        for layer in layers:
+            for strip in getattr(layer, "strips", ()):
+                bags = getattr(strip, "channelbags", None)
+                if bags:
+                    bag = bags.get(slot) if hasattr(bags, "get") else None
+                    if bag is None:
+                        for b in bags:
+                            if getattr(b, "slot", None) == slot:
+                                bag = b
+                                break
+                    if bag and getattr(bag, "fcurves", None):
+                        for fc in bag.fcurves:
+                            yield fc
+        return
+    if channelbags:
+        for bag in channelbags:
+            for fc in getattr(bag, "fcurves", ()):
+                yield fc
+        return
+    # Legacy Blender fallback
+    if hasattr(action, "fcurves"):
+        for fc in action.fcurves:
+            yield fc
+
+for obj in (cam_obj, target, cam_data, train):
+    adt = getattr(obj, "animation_data", None)
+    act = getattr(adt, "action", None) if adt else None
+    for fc in iter_action_fcurves(adt, act):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
 
 out_dir = os.path.abspath("build/frames_30s")
 os.makedirs(out_dir, exist_ok=True)
